@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { titleModel, titleLogo } from "./assets";
+import { CONTROL_SCHEMES, type ControlScheme } from "./sim/controls";
+import { readControls, writeControls } from "./settingsStore";
 
 // The camera of the user's reference picture, worked out from its pixels (945 x 522).
 const SHOT = { width: 945, height: 522 };
@@ -80,6 +82,11 @@ export function TitleScreen({
 }) {
   const [ready, setReady] = useState(false);
   const [options, setOptions] = useState(false);
+  const [controls, setControls] = useState(readControls);
+  const pickControls = (scheme: ControlScheme) => {
+    setControls(scheme);
+    writeControls(scheme);
+  };
   // Starting over replaces the saved progress, so it is asked about first.
   const [startOver, setStartOver] = useState(false);
 
@@ -151,8 +158,30 @@ export function TitleScreen({
             className={DIALOG}
           >
             <h2 className="text-center text-2xl font-bold">Options</h2>
-            {/* Empty for now: the settings go here. */}
-            <div data-testid="options-content" className="min-h-48" />
+            <div data-testid="options-content" className="min-h-48 pt-4">
+              <div role="group" aria-labelledby="options-movement">
+                <h3 id="options-movement" className="text-sm font-bold tracking-widest uppercase opacity-70">
+                  Movement keys
+                </h3>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {CONTROL_SCHEMES.map((scheme) => {
+                    const picked = scheme.id === controls;
+                    return (
+                      <button
+                        key={scheme.id}
+                        type="button"
+                        data-testid={`controls-${scheme.id}`}
+                        aria-pressed={picked}
+                        onClick={() => pickControls(scheme.id)}
+                        className={`cursor-pointer rounded-full border-[3px] border-dialogue-accent px-3 py-1.5 font-bold transition-colors ${picked ? "bg-dialogue-accent text-dialogue" : "bg-dialogue text-dialogue-accent hover:bg-dialogue-soft"}`}
+                      >
+                        {scheme.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
             <button
               type="button"
               autoFocus

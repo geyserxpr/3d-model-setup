@@ -37,6 +37,8 @@ import { ringDoorbell } from "./doorbell";
 import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
 import { writeSave } from "./saveStore";
+import { moveAxes, type ControlScheme } from "./sim/controls";
+import { readControls } from "./settingsStore";
 import {
   CASHIER,
   FRIDGE,
@@ -174,6 +176,8 @@ const ROOM_LIGHTS: Record<RoomId, { key: [number, number, number]; fill: [number
 interface GameState {
   player: PlayerState;
   keys: Set<string>;
+  /** The keys that walk her, as picked in Options. */
+  controls: ControlScheme;
   camYaw: number;
   camPitch: number;
   camDist: number;
@@ -467,9 +471,7 @@ function Stepper({
     // She stands still while a door opens, while she is talking, during a cutscene and while Aly walks out.
     const locked = game.travelling || game.story.line !== null || scene || friendLeaving(game.friend) || phoneBusy(game.story) || tidyBusy(game.story);
     const input = locked ? { fwd: 0, strafe: 0, sprint: false } : {
-      fwd: (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0),
-      strafe:
-        (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0),
+      ...moveAxes(k, game.controls),
       sprint: k.has("ShiftLeft") || k.has("ShiftRight"),
     };
     if (tidy === "walking") walkAlong(game.player, tidyPath.current, dt);
@@ -628,6 +630,7 @@ export function Game({ save = null }: { save?: SaveData | null }) {
     () => ({
       ...(save ? restoreSave(save) : newGame()),
       keys: new Set(),
+      controls: readControls(),
       camPitch: 0.28,
       camDist: CAM_DISTANCE,
       nearDoor: false,
