@@ -27,6 +27,11 @@ export const openingSceneModel = file("/models/opening_scene.glb");
 export const fridgeSceneModel = file("/models/fridge_scene.glb");
 export const closetSceneModel = file("/models/closet_scene.glb");
 
+// "Run Up and Hug": her little brother and Elise, without her textures (she wears the casual model's).
+export const hugSceneModel = file("/models/hug_scene.glb");
+// Her little brother on his own. Clips: Idle, Walk, Sprint, Sit down, Sit, Wave hello.
+export const brotherModel = file("/models/brother.glb");
+
 export const outfitPajamas = file("/outfits/outfit_pajamas.webp");
 export const outfitSwimsuit = file("/outfits/outfit_swimsuit.webp");
 export const outfitCasual = file("/outfits/outfit_casual.webp");

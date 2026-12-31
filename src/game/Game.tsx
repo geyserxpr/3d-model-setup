@@ -14,6 +14,9 @@ import { FridgeScene, frameFridgeScene } from "./FridgeScene";
 import { OpeningScene, frameOpeningScene } from "./OpeningScene";
 import { ClosetScene, frameClosetScene } from "./ClosetScene";
 import { Friend, frameFriendScene } from "./Friend";
+import { Brother } from "./Brother";
+import { HugScene, frameHugScene } from "./HugScene";
+import { createBrother, hugStage, settleAfterHug, type Brother as BrotherState, type HugStage } from "./sim/brother";
 import { createFriend, friendBusy, friendLeaving, leave, skipFriend, stepFriend, visit, type Friend as FriendState } from "./sim/friend";
 import {
   CLOSET,
@@ -57,10 +60,12 @@ import {
   refuseCloset,
   refuseGoingOut,
   skipFridgeScene,
+  skipHug,
   skipOpening,
   startPhoneCall,
   startTidy,
   stepFridgeScene,
+  stepHug,
   stepOpening,
   stepPhoneCall,
   stepTidy,
@@ -195,7 +200,11 @@ interface GameState {
   snapCamera: boolean;
   /** The living room's closed fridge, hidden while the clip shows its own. */
   fridge: THREE.Object3D | null;
-  loaded: { bedroom: boolean; living: boolean; washroom: boolean; store: boolean; player: boolean; cashier: boolean; friend: boolean; fridgeScene: boolean; closetScene: boolean; openingScene: boolean };
+  /** Her little brother, who arrives in the clip "Run Up and Hug". */
+  brother: BrotherState;
+  /** Where that clip stands in the living room; set when it starts. */
+  hugStage: HugStage | null;
+  loaded: { bedroom: boolean; living: boolean; washroom: boolean; store: boolean; player: boolean; cashier: boolean; friend: boolean; fridgeScene: boolean; closetScene: boolean; openingScene: boolean; hugScene: boolean; brother: boolean };
 }
 
 useGLTF.preload(eliseModel.url);
@@ -325,7 +334,7 @@ function Player({ game, outfit }: { game: GameState; outfit: OutfitId }) {
   useFrame((_, rawDelta) => {
     const g = group.current;
     if (!g) return;
-    g.visible = game.story.opening === null && game.story.fridgeScene === null && game.closet.phase === "closed"; // the clips have their own Elise
+    g.visible = game.story.opening === null && game.story.fridgeScene === null && game.closet.phase === "closed" && game.story.hug.phase !== "playing"; // the clips have their own Elise
     const p = game.player;
     g.position.set(p.x, 0, p.z);
     g.rotation.y = p.yaw + look.facing;
@@ -442,9 +451,13 @@ function Stepper({
     if (tidyEvent === "bell") onBell();
     else if (tidyEvent === "talk") onTalk();
     const tidy = game.story.tidy.phase;
+    // Her line about the doorbell is over: the clip of her brother running up to her plays where she stands.
+    if (game.story.hug.phase === "playing" && !game.hugStage) game.hugStage = hugStage(game.player);
+    if (stepHug(game.story, Math.min(rawDelta, 0.25)) && game.hugStage) settleAfterHug(game.brother, game.player, game.hugStage);
+    const hugScene = game.story.hug.phase === "playing";
     const friendScene = friendBusy(game.friend);
-    const scene = openingScene || fridgeScene || closetScene || friendScene;
-    const canSkip = openingScene || fridgeScene || closetClipPlaying(game.closet) || friendScene;
+    const scene = openingScene || fridgeScene || closetScene || friendScene || hugScene;
+    const canSkip = openingScene || fridgeScene || closetClipPlaying(game.closet) || friendScene || hugScene;
     if (canSkip !== skippable.current) {
       skippable.current = canSkip;
       onCutscene(canSkip);
@@ -493,6 +506,7 @@ function Stepper({
     else if (fridgeScene) frameFridgeScene(camera);
     else if (closetScene) frameClosetScene(camera);
     else if (friendScene) frameFriendScene(camera);
+    else if (hugScene && game.hugStage) frameHugScene(camera, game.hugStage);
 
     const text = `X ${p.x.toFixed(2)}   Y 0.00   Z ${p.z.toFixed(2)}`;
     if (text !== shown.current && coords.current) {
@@ -538,7 +552,7 @@ function Stepper({
       fillShown.current = fill;
     }
 
-    if (game.loaded.bedroom && game.loaded.living && game.loaded.washroom && game.loaded.store && game.loaded.player && game.loaded.cashier && game.loaded.friend && game.loaded.fridgeScene && game.loaded.closetScene && game.loaded.openingScene && frames.current < 3) {
+    if (game.loaded.bedroom && game.loaded.living && game.loaded.washroom && game.loaded.store && game.loaded.player && game.loaded.cashier && game.loaded.friend && game.loaded.fridgeScene && game.loaded.closetScene && game.loaded.openingScene && game.loaded.hugScene && game.loaded.brother && frames.current < 3) {
       frames.current += 1;
       if (frames.current === 3) onReady();
     } else if (frames.current >= 3 && stepQuality(quality.current, rawDelta)) onQuality(quality.current.level);
@@ -629,7 +643,9 @@ export function Game() {
       travelling: false,
       snapCamera: true,
       fridge: null,
-      loaded: { bedroom: false, living: false, washroom: false, store: false, player: false, cashier: false, friend: false, fridgeScene: false, closetScene: false, openingScene: false },
+      brother: createBrother(),
+      hugStage: null,
+      loaded: { bedroom: false, living: false, washroom: false, store: false, player: false, cashier: false, friend: false, fridgeScene: false, closetScene: false, openingScene: false, hugScene: false, brother: false },
     }),
     [],
   );
@@ -764,6 +780,14 @@ export function Game() {
     game.loaded.closetScene = true;
   }, [game]);
 
+  const hugSceneLoaded = useCallback(() => {
+    game.loaded.hugScene = true;
+  }, [game]);
+  const brotherLoaded = useCallback(() => {
+    game.loaded.brother = true;
+  }, [game]);
+  const hugStageNow = useCallback(() => game.hugStage, [game]);
+
   const friendLoaded = useCallback(() => {
     game.loaded.friend = true;
   }, [game]);
@@ -777,7 +801,7 @@ export function Game() {
       setQuests(game.story.quests.map((q) => ({ ...q })));
     } else if (closetClipPlaying(game.closet)) {
       if (skipCloset(game.closet)) setClosetOpen(true);
-    } else skipFriend(game.friend);
+    } else if (!skipHug(game.story)) skipFriend(game.friend);
     game.keys.clear();
   };
 
@@ -949,6 +973,12 @@ export function Game() {
         </Suspense>
         <Suspense fallback={null}>
           <Friend friend={game.friend} player={game.player} warmUp={!ready} onLoaded={friendLoaded} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Brother brother={game.brother} player={game.player} warmUp={!ready} onLoaded={brotherLoaded} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <HugScene story={game.story} stage={hugStageNow} warmUp={!ready} onLoaded={hugSceneLoaded} />
         </Suspense>
         <RamenMark visible={(room === "store" && ramenWaiting) || !ready} />
         <Suspense fallback={null}>

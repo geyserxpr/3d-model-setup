@@ -11,7 +11,7 @@ Nothing has to be uploaded, connected or configured after you download it. The s
 | `src/game/` | The game: scenes, cutscenes and the title screen |
 | `src/game/sim/` | The rules (movement, doors, closet, story) and each room's walkable grid |
 | `src/game/assets.ts` | The one list of every model and picture the game loads |
-| `public/models/` | All 3D models (`.glb`): the three Elise outfits, the cashier, the four rooms, the title scene and the two cutscenes (`fridge_scene.glb`, `closet_scene.glb`) |
+| `public/models/` | All 3D models (`.glb`): the three Elise outfits, the cashier, the four rooms, the title scene, her little brother (`brother.glb`) and the cutscenes (`opening_scene.glb`, `fridge_scene.glb`, `closet_scene.glb`, `hug_scene.glb`) |
 | `public/outfits/` | The three outfit pictures shown in the closet |
 | `public/title/` | The "Elise Quest" title image the game shows |
 | `source-assets/` | Original artwork that the game does not load directly (`title.png`) |

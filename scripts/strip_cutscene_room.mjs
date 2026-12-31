@@ -6,13 +6,23 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { prune } from "@gltf-transform/functions";
 
-const [input, output] = process.argv.slice(2);
+// A third argument names the characters (mesh node names, comma separated) that keep their own textures,
+// for somebody who has no playable model to borrow them from:
+//   bun scripts/strip_cutscene_room.mjs cut_03.glb public/models/hug_scene.glb "Little Brother"
+const [input, output, keep = ""] = process.argv.slice(2);
+const keepTextures = new Set(keep.split(",").filter(Boolean));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(input);
 for (const node of doc.getRoot().listNodes()) {
   if (node.getMesh() && !node.getSkin()) node.dispose();
 }
+const kept = new Set();
+for (const node of doc.getRoot().listNodes()) {
+  if (!keepTextures.has(node.getName())) continue;
+  for (const primitive of node.getMesh()?.listPrimitives() ?? []) kept.add(primitive.getMaterial());
+}
 for (const material of doc.getRoot().listMaterials()) {
+  if (kept.has(material)) continue;
   material.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setEmissiveTexture(null).setMetallicRoughnessTexture(null);
 }
 await doc.transform(prune({ keepLeaves: true, keepAttributes: true }));

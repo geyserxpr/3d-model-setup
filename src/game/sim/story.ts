@@ -58,13 +58,19 @@ export const TIDY_LINES: DialogueLine[] = [{ speaker: "Elise", text: "Ugh, guess
 /** What she says once the doorbell has rung. */
 export const DOORBELL_LINES: DialogueLine[] = [{ speaker: "Elise", text: "Shit, he's already here." }];
 /** How long she walks before the doorbell rings, and how long it rings before she speaks. */
-export const TIDY_WALK_SECONDS = 2.6;
+export const TIDY_WALK_SECONDS = 3.6;
 export const DOORBELL_SECONDS = 1.4;
-/** Her way from the front door towards the other side of the living room: past the rug's corner, then along the gap between the TV and the coffee table. */
+/**
+ * Her way from the front door towards the other side of the living room: past the rug's corner,
+ * then along the gap between the TV and the coffee table. It ends as far from the front door as
+ * her brother runs in his clip (sim/brother.ts), so his run starts right at the door.
+ */
 export const TIDY_PATH = [
   { x: -1.35, z: 3.3 },
-  { x: -1.35, z: 0.6 },
+  { x: -1.35, z: 1.14 },
 ];
+/** Length of the clip "Run Up and Hug": her little brother runs up to her. */
+export const HUG_SECONDS = 4.083;
 /** Lengths of her clips "Look at phone screen" and "Screen to ear". */
 export const PHONE_LOOK_SECONDS = 4;
 export const PHONE_RAISE_SECONDS = 2;
@@ -114,6 +120,8 @@ export interface Story {
    * bell: the doorbell rings and she stops. talking: her line about it. done: over.
    */
   tidy: { phase: "before" | "walking" | "bell" | "talking" | "done"; t: number };
+  /** The clip "Run Up and Hug", which follows her line about the doorbell; t is the seconds into it. */
+  hug: { phase: "before" | "playing" | "done"; t: number };
 }
 
 /** Length of the opening: her clip "Sit on bed and stand". It ends once she is on her feet; the stretch that follows in the file is not shown. */
@@ -124,7 +132,7 @@ export const FRIDGE_FREEZE_SECONDS = 3.4;
 
 /** A new story. With `opening` it begins with her getting out of bed; without, at her first line. */
 export function createStory({ opening = false }: { opening?: boolean } = {}): Story {
-  return { script: INTRO_LINES, line: opening ? null : 0, opening: opening ? 0 : null, quests: [], fridgeScene: null, fridgeChecked: false, friendTalk: "before", phone: { phase: "before", t: 0 }, tidy: { phase: "before", t: 0 } };
+  return { script: INTRO_LINES, line: opening ? null : 0, opening: opening ? 0 : null, quests: [], fridgeScene: null, fridgeChecked: false, friendTalk: "before", phone: { phase: "before", t: 0 }, tidy: { phase: "before", t: 0 }, hug: { phase: "before", t: 0 } };
 }
 
 /** Advance the opening. Returns true once, on the step it ends and she says her first line. */
@@ -178,7 +186,24 @@ export function advanceDialogue(s: Story): void {
     s.phone = { phase: "done", t: 0 };
   } else if (s.script === DOORBELL_LINES) {
     s.tidy = { phase: "done", t: 0 };
+    s.hug = { phase: "playing", t: 0 };
   }
+}
+
+/** Advance the clip of her brother running up to her. Returns true once, on the step it ends. */
+export function stepHug(s: Story, dt: number): boolean {
+  if (s.hug.phase !== "playing") return false;
+  s.hug.t += dt;
+  if (s.hug.t < HUG_SECONDS) return false;
+  s.hug = { phase: "done", t: HUG_SECONDS };
+  return true;
+}
+
+/** The Skip button: straight to the end of the clip. Returns true if it was playing. */
+export function skipHug(s: Story): boolean {
+  if (s.hug.phase !== "playing") return false;
+  s.hug.t = HUG_SECONDS;
+  return true;
 }
 
 /** True from the moment her mom hangs up until she has spoken about the doorbell: the player does not steer her. */

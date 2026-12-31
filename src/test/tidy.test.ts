@@ -80,10 +80,11 @@ describe("after mom hangs up", () => {
       walkAlong(p, path, DT);
       expect(circleBlocked(p.x, p.z, PLAYER_RADIUS, "living")).toBe(false);
     }
-    // about 3 m at walking pace, away from the door (towards -Z)
-    expect(Math.hypot(p.x - from.x, p.z - from.z)).toBeGreaterThan(2.3);
-    expect(p.z).toBeLessThan(from.z - 2.3);
-    expect(p.moving).toBe(true);
+    // she has reached the end of her way, well away from the door (towards -Z), before the bell
+    const end = TIDY_PATH[TIDY_PATH.length - 1]!;
+    expect(Math.hypot(p.x - end.x, p.z - end.z)).toBeLessThanOrEqual(ARRIVE_DISTANCE);
+    expect(p.z).toBeLessThan(from.z - 3.5);
+    expect(p.moving).toBe(false);
     expect(Math.cos(p.yaw)).toBeLessThan(-0.9); // facing away from the door
   });
 
