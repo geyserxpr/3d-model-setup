@@ -4,34 +4,29 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { softenCharacter } from "./characterLight";
 import { eliseCasualModel, hugSceneModel } from "./assets";
-import { HUG_SCALE, onRunLine, type HugStage } from "./sim/brother";
+import { HUG_SCALE, type HugStage } from "./sim/brother";
 import { ROOM_SCALE } from "./sim/collision";
 import type { Story } from "./sim/story";
 
 useGLTF.preload(hugSceneModel.url);
 
-const CAMERA_HEIGHT = 1.4;
-const CAMERA_FOV = 45;
-const LOOK_HEIGHT = 0.8;
-// In the clip's own units along his run (+X, towards the door) and to Elise's left of it (-Z in the clip).
-const CAMERA_BEHIND = 1.1;
-const CAMERA_ASIDE = 0.8;
-const LOOK_AHEAD = 1.0;
-const AT = new THREE.Vector3();
+// The camera of the user's reference picture, solved from where the plant, the curtain and the front
+// door sit in it: beside the balcony curtain, a little above her shoulder, with Elise in the middle
+// of the frame and the front door to her right.
+const CAMERA_AT = new THREE.Vector3(-2.35, 1.55, -0.15).multiplyScalar(ROOM_SCALE);
+const LOOK_HEIGHT = 1.1;
+const CAMERA_FOV = 58;
+const PICTURE_ASPECT = 1327 / 775;
 const LOOK = new THREE.Vector3();
 
-/** Frame the shot: from behind Elise's shoulder, looking down his run to the front door. */
+/** Frame the shot, aimed at Elise. A screen narrower than the picture sees more floor and ceiling, never less of the sides. */
 export function frameHugScene(camera: THREE.PerspectiveCamera, stage: HugStage): void {
-  const behind = onRunLine(stage, -CAMERA_BEHIND);
-  const ahead = onRunLine(stage, LOOK_AHEAD);
-  // A quarter turn of the run's direction gives the side step.
-  const side = onRunLine({ ...stage, angle: stage.angle + Math.PI / 2 }, CAMERA_ASIDE);
-  AT.set((behind.x + side.x - stage.x) * ROOM_SCALE, CAMERA_HEIGHT, (behind.z + side.z - stage.z) * ROOM_SCALE);
-  LOOK.set(ahead.x * ROOM_SCALE, LOOK_HEIGHT, ahead.z * ROOM_SCALE);
-  camera.position.copy(AT);
-  camera.lookAt(LOOK);
-  if (Math.abs(camera.fov - CAMERA_FOV) > 1e-4) {
-    camera.fov = CAMERA_FOV;
+  camera.position.copy(CAMERA_AT);
+  camera.lookAt(LOOK.set(stage.x * ROOM_SCALE, LOOK_HEIGHT, stage.z * ROOM_SCALE));
+  const half = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
+  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(half * Math.max(1, PICTURE_ASPECT / camera.aspect)));
+  if (Math.abs(camera.fov - fov) > 1e-4) {
+    camera.fov = fov;
     camera.updateProjectionMatrix();
   }
 }
