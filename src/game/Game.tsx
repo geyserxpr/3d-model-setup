@@ -128,7 +128,7 @@ const CAM_BOUNDS: Record<RoomId, { minX: number; maxX: number; minZ: number; max
     minX: -2.35 * ROOM_SCALE,
     maxX: 2.35 * ROOM_SCALE,
     minZ: -4.8 * ROOM_SCALE,
-    maxZ: 4.2 * ROOM_SCALE,
+    maxZ: 5.18 * ROOM_SCALE,
     minY: 0.35,
     maxY: 2.45 * ROOM_SCALE,
   },

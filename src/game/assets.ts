@@ -17,7 +17,7 @@ export const cashierModel = file("/models/cashier.glb");
 export const friendModel = file("/models/friend.glb");
 
 export const bedroomModel = file("/models/bedroom.glb");
-export const livingRoomModel = file("/models/living_room.glb");
+export const livingRoomModel = file("/models/living_room.glb", 2);
 export const washroomModel = file("/models/washroom.glb");
 export const storeModel = file("/models/store.glb");
 

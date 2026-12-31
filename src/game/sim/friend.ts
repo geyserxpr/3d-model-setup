@@ -22,7 +22,7 @@ export const FRIEND_RADIUS = 0.2;
 export const AISLE_END = { x: 0.45, z: 3.05 };
 
 /** The front door she leaves by: the middle of the doorway, and how far to either side she may stand. */
-export const EXIT = { x: -0.89, z: 4.15, side: 0.47 };
+export const EXIT = { x: -0.89, z: 5.13, side: 0.47 };
 /** She keeps at least this far from Elise on her way out. */
 export const EXIT_CLEARANCE = 0.45;
 /** How long she stands at the door before she is gone: the screen dips dark over this time. */

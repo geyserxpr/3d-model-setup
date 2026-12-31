@@ -70,7 +70,7 @@ describe("going through the door", () => {
       }
       expect(Math.abs(p.x)).toBeLessThan(2.6);
       expect(p.z).toBeGreaterThan(-5.06);
-      expect(p.z).toBeLessThan(4.45);
+      expect(p.z).toBeLessThan(5.43);
     }
   });
 });
@@ -116,13 +116,22 @@ describe("the green door to the washroom", () => {
 describe("the front door to the store", () => {
   const front = DOORS.living[1]!;
 
-  it("answers on the living room floor from -0.48, 3.82 to -1.3, 4.15", () => {
-    expect(inDoorZone(-0.48, 3.82, "living")).toBe(true);
-    expect(inDoorZone(-1.3, 4.15, "living")).toBe(true);
-    expect(inDoorZone(-0.47, 4.0, "living")).toBe(false);
-    expect(inDoorZone(-1.31, 4.0, "living")).toBe(false);
-    expect(inDoorZone(-0.9, 3.56, "living")).toBe(false);
-    expect(circleBlocked(-0.9, 4.0, PLAYER_RADIUS, "living")).toBe(false);
+  it("answers on the living room floor from -0.48, 4.8 to -1.3, 5.13", () => {
+    expect(inDoorZone(-0.48, 4.8, "living")).toBe(true);
+    expect(inDoorZone(-1.3, 5.13, "living")).toBe(true);
+    expect(inDoorZone(-0.47, 5.0, "living")).toBe(false);
+    expect(inDoorZone(-1.31, 5.0, "living")).toBe(false);
+    expect(inDoorZone(-0.9, 4.54, "living")).toBe(false);
+    expect(circleBlocked(-0.9, 5.0, PLAYER_RADIUS, "living")).toBe(false);
+  });
+
+  it("sits on the entry door of the longer room: the prompt is on the door, and she can walk right up to it", () => {
+    // the wall with the door is solid at the prompt, and the floor a step in front of it is free
+    expect(circleBlocked(front.icon.x, front.icon.z + 0.1, 0.01, "living")).toBe(true);
+    expect(circleBlocked(front.icon.x, front.zone.maxZ, PLAYER_RADIUS, "living")).toBe(false);
+    // where the door stood before the room grew is plain floor now, outside the zone
+    expect(inDoorZone(-0.89, 3.95, "living")).toBe(false);
+    expect(circleBlocked(-0.89, 4.38, PLAYER_RADIUS, "living")).toBe(false);
   });
 
   it("opens only in the casual outfit", () => {
@@ -135,7 +144,7 @@ describe("the front door to the store", () => {
   });
 
   it("takes her to the store, and the store's exit brings her back", () => {
-    const p = { ...createPlayer(), room: "living" as const, x: -0.9, z: 4.0 };
+    const p = { ...createPlayer(), room: "living" as const, x: -0.9, z: 5.0 };
     expect(goThroughDoor(p)).toBe(front);
     expect(p.room).toBe("store");
     expect(circleBlocked(p.x, p.z, PLAYER_RADIUS, "store")).toBe(false);
@@ -148,7 +157,7 @@ describe("the front door to the store", () => {
 
   it("keeps her inside the store walls and out of its shelves", () => {
     for (let dir = 0; dir < 16; dir++) {
-      const p = { ...createPlayer(), room: "living" as const, x: -0.9, z: 4.0 };
+      const p = { ...createPlayer(), room: "living" as const, x: -0.9, z: 5.0 };
       goThroughDoor(p);
       const camYaw = (dir / 16) * Math.PI * 2;
       for (let i = 0; i < 20 * 20; i++) {
