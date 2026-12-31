@@ -3,15 +3,15 @@
   "capability": "code",
   "source": "public GitHub repository fatvat/3d-model-setup: Lovable TanStack Start project (same template revision), React Three Fiber game on the single route /, rules in src/game/sim, vitest tests",
   "outcome": "migrate",
-  "status": "pending",
-  "next_action": "copy, install packages, build"
+  "status": "verified",
+  "next_action": null
  },
  {
   "capability": "3d model assets",
   "source": "public GitHub repository fatvat/3d-model-setup: 13 models, 3 outfit pictures, title and loading images, plain files under public/",
   "outcome": "migrate",
-  "status": "pending",
-  "next_action": "copy and check they load"
+  "status": "verified",
+  "next_action": null
  },
  {
   "capability": "schema",
@@ -57,10 +57,10 @@
  },
  {
   "capability": "external providers",
-  "source": "to be confirmed from call sites",
+  "source": "Google Fonts stylesheet link only",
   "outcome": "preserve",
-  "status": "pending",
-  "next_action": "inspect and check in browser"
+  "status": "verified",
+  "next_action": null
  },
  {
   "capability": "schedules",
@@ -85,9 +85,9 @@
  },
  {
   "capability": "verification",
-  "source": "build log, unit tests, browser run",
+  "source": "build log OK, 72 unit tests pass, browser run of title screen and game",
   "outcome": "verify",
-  "status": "pending",
-  "next_action": "run"
+  "status": "verified",
+  "next_action": null
  }
 ]
