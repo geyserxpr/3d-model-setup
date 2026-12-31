@@ -28,3 +28,4 @@
 - [x] Title screen: "New Game" and "Continue Game"; progress saves by itself to the browser's localStorage
 - [x] Repository laid out for import: README import notes, a test that every game file is present
 - [x] Options: switch the movement keys between W A S D and the arrow keys
+- [x] Esc opens a pause screen with Resume, Options and Quit (back to the title screen)

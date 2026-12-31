@@ -30,7 +30,8 @@ function Home() {
     const img = new Image();
     img.src = loadingAnimation.url;
   }, []);
-  if (playing) return <Game save={playing === "continue" ? save : null} />;
+  // Quit loads the page afresh: the title screen comes back with the progress just saved, and no ?play.
+  if (playing) return <Game save={playing === "continue" ? save : null} onQuit={() => window.location.assign(window.location.pathname)} />;
   return (
     <TitleScreen
       hasSave={save !== null}

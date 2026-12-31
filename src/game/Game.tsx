@@ -38,7 +38,8 @@ import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/playe
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
 import { writeSave } from "./saveStore";
 import { moveAxes, type ControlScheme } from "./sim/controls";
-import { readControls } from "./settingsStore";
+import { readControls, writeControls } from "./settingsStore";
+import { PauseMenu } from "./PauseMenu";
 import {
   CASHIER,
   FRIDGE,
@@ -178,6 +179,8 @@ interface GameState {
   keys: Set<string>;
   /** The keys that walk her, as picked in Options. */
   controls: ControlScheme;
+  /** True while the pause screen is up: nothing in the game moves on. */
+  paused: boolean;
   camYaw: number;
   camPitch: number;
   camDist: number;
@@ -419,6 +422,7 @@ function Stepper({
   const quality = useRef(createQuality());
 
   useFrame((state, rawDelta) => {
+    if (game.paused) return;
     const dt = Math.min(rawDelta, 0.05);
     const k = game.keys;
     // The opening starts when the loading screen lifts, not while the rooms are still loading.
@@ -622,8 +626,8 @@ function RoomLights({ room }: { room: RoomId }) {
   );
 }
 
-/** With `save` the game goes on from that saved progress; without, it starts from the opening. */
-export function Game({ save = null }: { save?: SaveData | null }) {
+/** `onQuit` leaves for the title screen (Quit on the pause screen). With `save` the game goes on from that saved progress; without, it starts from the opening. */
+export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const game = useMemo<GameState>(
@@ -631,6 +635,7 @@ export function Game({ save = null }: { save?: SaveData | null }) {
       ...(save ? restoreSave(save) : newGame()),
       keys: new Set(),
       controls: readControls(),
+      paused: false,
       camPitch: 0.28,
       camDist: CAM_DISTANCE,
       nearDoor: false,
@@ -665,8 +670,27 @@ export function Game({ save = null }: { save?: SaveData | null }) {
     return () => {
       clearInterval(timer);
       window.removeEventListener("pagehide", store);
+      store(); // also when she quits to the title screen
     };
   }, [ready, game]);
+
+  // Esc opens the pause screen and closes it again.
+  const [paused, setPausedShown] = useState(false);
+  const [controls, setControls] = useState(game.controls);
+  const setPaused = useCallback(
+    (on: boolean) => {
+      game.paused = on;
+      game.keys.clear();
+      setPausedShown(on);
+    },
+    [game],
+  );
+  const pickControls = (scheme: ControlScheme) => {
+    game.controls = scheme;
+    game.keys.clear();
+    setControls(scheme);
+    writeControls(scheme);
+  };
 
   useEffect(() => {
     const MOVE_KEYS = new Set([
@@ -674,6 +698,13 @@ export function Game({ save = null }: { save?: SaveData | null }) {
       "ShiftLeft", "ShiftRight", "KeyE",
     ]);
     const down = (e: KeyboardEvent) => {
+      // Esc pauses, except with the outfits showing, where it closes the closet. Not while the game still loads.
+      if (e.code === "Escape" && (game.paused || (game.closet.phase !== "open" && wrap.current?.dataset["sceneReady"]))) {
+        if (!e.repeat) setPaused(!game.paused);
+        e.preventDefault();
+        return;
+      }
+      if (game.paused) return; // the pause screen's own buttons take the keys
       const confirm = e.code === "KeyE" || e.code === "Space" || e.code === "Enter";
       if (confirm && game.story.line !== null) {
         // E, Space or Enter moves the dialogue on.
@@ -738,7 +769,7 @@ export function Game({ save = null }: { save?: SaveData | null }) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [game]);
+  }, [game, setPaused]);
 
   const [line, setLine] = useState(() => currentLine(game.story));
   const [quests, setQuests] = useState(() => game.story.quests.map((q) => ({ ...q })));
@@ -900,6 +931,7 @@ export function Game({ save = null }: { save?: SaveData | null }) {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (game.paused) return;
       if (game.story.opening !== null || game.story.fridgeScene !== null || game.closet.phase !== "closed" || friendBusy(game.friend)) return; // the clips have a fixed camera
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
       game.camDist = THREE.MathUtils.clamp(
@@ -937,7 +969,8 @@ export function Game({ save = null }: { save?: SaveData | null }) {
         );
       }}
     >
-      <Canvas shadows dpr={pixelRatio} camera={{ fov: CAM_FOV, near: 0.1, far: 40 }}>
+      {/* Paused: frames are drawn only when the window changes, and the Stepper moves nothing on. */}
+      <Canvas shadows dpr={pixelRatio} frameloop={paused ? "demand" : "always"} camera={{ fov: CAM_FOV, near: 0.1, far: 40 }}>
         <color attach="background" args={["#120d0b"]} />
         <Environment resolution={128} environmentIntensity={0.55}>
           <Lightformer intensity={2.2} color="#ffe2c2" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
@@ -1170,6 +1203,7 @@ export function Game({ save = null }: { save?: SaveData | null }) {
           </div>
         </div>
       )}
+      {paused && <PauseMenu controls={controls} onControls={pickControls} onResume={() => setPaused(false)} onQuit={onQuit} />}
       {quests.length > 0 && (
         <div
           data-testid="quest"

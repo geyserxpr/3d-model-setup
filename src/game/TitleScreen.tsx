@@ -3,7 +3,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { titleModel, titleLogo } from "./assets";
-import { CONTROL_SCHEMES, type ControlScheme } from "./sim/controls";
+import { ControlsOption } from "./ControlsOption";
+import type { ControlScheme } from "./sim/controls";
 import { readControls, writeControls } from "./settingsStore";
 
 // The camera of the user's reference picture, worked out from its pixels (945 x 522).
@@ -159,28 +160,7 @@ export function TitleScreen({
           >
             <h2 className="text-center text-2xl font-bold">Options</h2>
             <div data-testid="options-content" className="min-h-48 pt-4">
-              <div role="group" aria-labelledby="options-movement">
-                <h3 id="options-movement" className="text-sm font-bold tracking-widest uppercase opacity-70">
-                  Movement keys
-                </h3>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {CONTROL_SCHEMES.map((scheme) => {
-                    const picked = scheme.id === controls;
-                    return (
-                      <button
-                        key={scheme.id}
-                        type="button"
-                        data-testid={`controls-${scheme.id}`}
-                        aria-pressed={picked}
-                        onClick={() => pickControls(scheme.id)}
-                        className={`cursor-pointer rounded-full border-[3px] border-dialogue-accent px-3 py-1.5 font-bold transition-colors ${picked ? "bg-dialogue-accent text-dialogue" : "bg-dialogue text-dialogue-accent hover:bg-dialogue-soft"}`}
-                      >
-                        {scheme.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <ControlsOption value={controls} onChange={pickControls} />
             </div>
             <button
               type="button"
