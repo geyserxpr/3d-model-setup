@@ -1,6 +1,6 @@
 # Dev hooks (dev builds only)
 
-- The app opens on the title screen (`[data-testid=title-screen]`, `data-scene-ready` once drawn). Click `[data-testid=play]` before testing the game; `[data-testid=options]` opens the controls panel.
+- The app opens on the title screen (`[data-testid=title-screen]`, `data-scene-ready` once drawn). Click `[data-testid=new-game]` before testing the game (with a save it first opens `[data-testid=start-over]`: `start-over-confirm` / `start-over-back`); `[data-testid=continue-game]` is disabled without a save and otherwise starts from it; `[data-testid=options]` opens the controls panel.
 
 - `[data-scene-ready]` on the game wrapper: set once the room and character have drawn.
 - `window.__game`: `{ state, model, mixer, jiggle }` — `state` is the live game state (player, keys, camYaw, camPitch), `model` the character's cloned scene, `mixer` her AnimationMixer.
@@ -26,3 +26,4 @@
 - `?stats` (any build) shows `[data-testid=stats]`: mean and worst frame time, draw calls and the quality level (`data-quality`, 0 full look to 3; `sim/quality.ts` lowers it when frames stay slower than 22 ms and undoes a step that did not help).
 - Room meshes that share a material are joined at load (`mergeRoom.ts`), so most room node names are gone from the scene; the fridge and the wardrobe keep theirs.
 - `state.story.opening`: seconds into the opening (her own model from `opening_scene.glb` getting out of bed, clip "Sit on bed and stand" only, 5.08 s, fixed camera), null once it is over; it starts at `data-scene-ready`, and `[data-testid=skip]` or its end shows her first line. `state.story.line` is null until then. The playable Elise is hidden during it and stands at `SPAWN`, where the opening's Elise ends.
+- Saving: once a second while `canSave` (`sim/save.ts`) holds, and on `pagehide`, the game writes `localStorage["elise-quest:save"]` (`{ version, player: { room, x, z, yaw }, camYaw, outfit, quests: [{ id, done }], fridgeChecked, brother }`). It is not written during the opening, a line, a cutscene, a door, the closet, or anywhere between coming home from the store and the end of the hug. "Continue Game" starts without the opening, at the saved spot. `?play` always starts a new game.

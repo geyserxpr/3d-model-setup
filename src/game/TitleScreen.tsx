@@ -62,20 +62,37 @@ function Scene({ onReady }: { onReady: () => void }) {
 }
 
 const BUTTON =
-  "w-48 cursor-pointer rounded-full border-[3px] border-dialogue-accent bg-dialogue py-2.5 text-2xl font-bold text-dialogue-accent shadow-lg transition-colors hover:bg-dialogue-soft focus-visible:ring-4 focus-visible:ring-dialogue-accent/40 focus-visible:outline-hidden";
+  "w-60 cursor-pointer rounded-full border-[3px] border-dialogue-accent bg-dialogue py-2.5 text-2xl font-bold text-dialogue-accent shadow-lg transition-colors enabled:hover:bg-dialogue-soft focus-visible:ring-4 focus-visible:ring-dialogue-accent/40 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60";
 
-export function TitleScreen({ onPlay }: { onPlay: () => void }) {
+const DIALOG =
+  "relative max-h-full w-[min(24rem,100%)] overflow-y-auto rounded-3xl border-[3px] border-dialogue-accent bg-dialogue px-6 py-5 text-dialogue-accent shadow-xl";
+const DIALOG_BUTTON = "cursor-pointer rounded-full border-[3px] border-dialogue-accent px-7 py-1 font-bold";
+
+export function TitleScreen({
+  hasSave,
+  onNewGame,
+  onContinue,
+}: {
+  /** True when there is saved progress: "Continue Game" can be pressed, and "New Game" asks first. */
+  hasSave: boolean;
+  onNewGame: () => void;
+  onContinue: () => void;
+}) {
   const [ready, setReady] = useState(false);
   const [options, setOptions] = useState(false);
+  // Starting over replaces the saved progress, so it is asked about first.
+  const [startOver, setStartOver] = useState(false);
 
   useEffect(() => {
-    if (!options) return;
+    if (!options && !startOver) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Escape") setOptions(false);
+      if (e.code !== "Escape") return;
+      setOptions(false);
+      setStartOver(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [options]);
+  }, [options, startOver]);
 
   return (
     <div data-testid="title-screen" data-scene-ready={ready ? "1" : undefined} className="fixed inset-0 select-none bg-background font-soft">
@@ -113,8 +130,11 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
       </div>
 
       <div className="absolute bottom-[6%] left-[5%] flex flex-col gap-3 portrait:left-1/2 portrait:-translate-x-1/2">
-        <button type="button" data-testid="play" onClick={onPlay} className={BUTTON}>
-          Play
+        <button type="button" data-testid="new-game" onClick={() => (hasSave ? setStartOver(true) : onNewGame())} className={BUTTON}>
+          New Game
+        </button>
+        <button type="button" data-testid="continue-game" disabled={!hasSave} onClick={onContinue} className={BUTTON}>
+          Continue Game
         </button>
         <button type="button" data-testid="options" onClick={() => setOptions(true)} className={BUTTON}>
           Options
@@ -128,7 +148,7 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
             aria-modal="true"
             aria-label="Options"
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-full w-[min(24rem,100%)] overflow-y-auto rounded-3xl border-[3px] border-dialogue-accent bg-dialogue px-6 py-5 text-dialogue-accent shadow-xl"
+            className={DIALOG}
           >
             <h2 className="text-center text-2xl font-bold">Options</h2>
             {/* Empty for now: the settings go here. */}
@@ -141,6 +161,23 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
             >
               Back
             </button>
+          </div>
+        </div>
+      )}
+
+      {startOver && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-foreground/30 p-4" onClick={() => setStartOver(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Start a new game?" data-testid="start-over" onClick={(e) => e.stopPropagation()} className={DIALOG}>
+            <h2 className="text-center text-2xl font-bold">Start a new game?</h2>
+            <p className="mt-3 text-center font-semibold">Your saved progress will be replaced.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button type="button" autoFocus data-testid="start-over-back" onClick={() => setStartOver(false)} className={`${DIALOG_BUTTON} bg-dialogue text-dialogue-accent`}>
+                Back
+              </button>
+              <button type="button" data-testid="start-over-confirm" onClick={onNewGame} className={`${DIALOG_BUTTON} bg-dialogue-accent text-dialogue`}>
+                Start over
+              </button>
+            </div>
           </div>
         </div>
       )}

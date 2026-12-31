@@ -16,8 +16,8 @@ import { ClosetScene, frameClosetScene } from "./ClosetScene";
 import { Friend, frameFriendScene } from "./Friend";
 import { Brother } from "./Brother";
 import { HugScene, frameHugScene } from "./HugScene";
-import { createBrother, hugStage, settleAfterHug, type Brother as BrotherState, type HugStage } from "./sim/brother";
-import { createFriend, friendBusy, friendLeaving, leave, skipFriend, stepFriend, visit, type Friend as FriendState } from "./sim/friend";
+import { hugStage, settleAfterHug, type Brother as BrotherState, type HugStage } from "./sim/brother";
+import { friendBusy, friendLeaving, leave, skipFriend, stepFriend, visit, type Friend as FriendState } from "./sim/friend";
 import {
   CLOSET,
   OUTFITS,
@@ -27,7 +27,6 @@ import {
   chooseOutfit,
   closeCloset,
   closetClipPlaying,
-  createCloset,
   openCloset,
   skipCloset,
   stepCloset,
@@ -35,7 +34,9 @@ import {
 import { ROOM_SCALE, type RoomId } from "./sim/collision";
 import { DOORS, DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
 import { ringDoorbell } from "./doorbell";
-import { SPAWN, createPlayer, stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
+import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
+import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
+import { writeSave } from "./saveStore";
 import {
   CASHIER,
   FRIDGE,
@@ -51,7 +52,6 @@ import {
   canTalkFromWrongSide,
   changeClothes,
   checkFridge,
-  createStory,
   currentLine,
   getFood,
   meetFriend,
@@ -620,35 +620,50 @@ function RoomLights({ room }: { room: RoomId }) {
   );
 }
 
-export function Game() {
+/** With `save` the game goes on from that saved progress; without, it starts from the opening. */
+export function Game({ save = null }: { save?: SaveData | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const game = useMemo<GameState>(
     () => ({
-      player: createPlayer(),
+      ...(save ? restoreSave(save) : newGame()),
       keys: new Set(),
-      camYaw: SPAWN.camYaw,
       camPitch: 0.28,
       camDist: CAM_DISTANCE,
       nearDoor: false,
       nearFridge: false,
-      story: createStory({ opening: true }),
       nearCloset: false,
       nearRamen: false,
       nearCashier: false,
-      closet: createCloset(),
-      friend: createFriend(),
       wardrobe: null,
       doorHold: createDoorHold(),
       travelling: false,
       snapCamera: true,
       fridge: null,
-      brother: createBrother(),
       hugStage: null,
       loaded: { bedroom: false, living: false, washroom: false, store: false, player: false, cashier: false, friend: false, fridgeScene: false, closetScene: false, openingScene: false, hugScene: false, brother: false },
     }),
+    // The save is read once, when the game starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // Progress is saved by itself: once a second while the game is at rest, and when the page is left.
+  useEffect(() => {
+    if (!ready) return;
+    let last = "";
+    const store = () => {
+      if (!canSave(game)) return;
+      const text = JSON.stringify(takeSave(game));
+      if (text !== last && writeSave(text)) last = text;
+    };
+    const timer = setInterval(store, SAVE_EVERY_MS);
+    window.addEventListener("pagehide", store);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pagehide", store);
+    };
+  }, [ready, game]);
 
   useEffect(() => {
     const MOVE_KEYS = new Set([
