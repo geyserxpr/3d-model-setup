@@ -1,0 +1,93 @@
+[
+ {
+  "capability": "code",
+  "source": "public GitHub repository fatvat/3d-model-setup: Lovable TanStack Start project (same template revision), React Three Fiber game on the single route /, rules in src/game/sim, vitest tests",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "copy, install packages, build"
+ },
+ {
+  "capability": "3d model assets",
+  "source": "public GitHub repository fatvat/3d-model-setup: 13 models, 3 outfit pictures, title and loading images, plain files under public/",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "copy and check they load"
+ },
+ {
+  "capability": "schema",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "records",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "auth identities",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "authorization",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "uploaded file bytes",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "public endpoints, callbacks, webhooks",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "external providers",
+  "source": "to be confirmed from call sites",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "inspect and check in browser"
+ },
+ {
+  "capability": "schedules",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "secrets",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "cutover",
+  "source": "none detected in public GitHub repository fatvat/3d-model-setup",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "verification",
+  "source": "build log, unit tests, browser run",
+  "outcome": "verify",
+  "status": "pending",
+  "next_action": "run"
+ }
+]

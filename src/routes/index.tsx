@@ -1,23 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Game } from "@/game/Game";
+import { TitleScreen } from "@/game/TitleScreen";
+import { loadingAnimation } from "@/game/assets";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Elise Quest" },
+      { name: "description", content: "Walk around a cosy bedroom as Elise in this small 3D game." },
+      { property: "og:title", content: "Elise Quest" },
+      { property: "og:description", content: "Walk around a cosy bedroom as Elise in this small 3D game." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function Home() {
+  // Dev builds: ?play skips the title screen, for checks of the game itself.
+  const [playing, setPlaying] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).has("play"));
+  // Fetch the loading animation while the title shows, so it plays the moment Play is pressed.
+  useEffect(() => {
+    const img = new Image();
+    img.src = loadingAnimation.url;
+  }, []);
+  return playing ? <Game /> : <TitleScreen onPlay={() => setPlaying(true)} />;
 }
