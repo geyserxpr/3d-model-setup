@@ -38,7 +38,9 @@ describe("Aly leaving", () => {
     expect(closest).toBeGreaterThanOrEqual(EXIT_CLEARANCE);
     // At the front door: on the floor in front of it, within the doorway's reach.
     const door = DOORS.living[1]!.zone;
-    expect(f.z).toBeCloseTo(door.maxZ);
+    expect(f.z).toBeCloseTo(EXIT.z);
+    expect(f.z).toBeGreaterThanOrEqual(door.minZ);
+    expect(f.z).toBeLessThanOrEqual(door.maxZ);
     expect(Math.abs(f.x - EXIT.x)).toBeLessThanOrEqual(EXIT.side);
 
     for (let i = 0; i < 60; i++) stepFriend(f, 1 / 60);

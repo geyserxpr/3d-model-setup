@@ -38,7 +38,7 @@ export const DOORS: Record<RoomId, Door[]> = {
     },
     {
       // The front door: it leads out to the store, so she has to be dressed for it.
-      zone: { minX: -1.3, maxX: -0.48, minZ: 4.55, maxZ: 5.13 },
+      zone: { minX: -1.3, maxX: -0.48, minZ: 4.55, maxZ: 5.25 },
       icon: { x: -0.89, y: 1.2, z: 5.36 },
       to: { room: "store", x: -3.6, z: 3.34, yaw: Math.PI / 2, camYaw: -Math.PI / 2 },
       wearing: "casual",

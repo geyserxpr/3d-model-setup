@@ -116,6 +116,12 @@ describe("the green door to the washroom", () => {
 describe("the front door to the store", () => {
   const front = DOORS.living[1]!;
 
+  it("answers right at the door, from -0.64, 5.15 to -1.18, 5.20", () => {
+    expect(inDoorZone(-0.64, 5.15, "living")).toBe(true);
+    expect(inDoorZone(-1.18, 5.2, "living")).toBe(true);
+    expect(inDoorZone(-0.9, 5.18, "living")).toBe(true);
+  });
+
   it("answers on the living room floor from -0.48, 4.8 to -1.3, 5.13", () => {
     expect(inDoorZone(-0.48, 4.8, "living")).toBe(true);
     expect(inDoorZone(-1.3, 5.13, "living")).toBe(true);
@@ -128,7 +134,7 @@ describe("the front door to the store", () => {
   it("sits on the entry door of the longer room: the prompt is on the door, and she can walk right up to it", () => {
     // the wall with the door is solid at the prompt, and the floor a step in front of it is free
     expect(circleBlocked(front.icon.x, front.icon.z + 0.1, 0.01, "living")).toBe(true);
-    expect(circleBlocked(front.icon.x, front.zone.maxZ, PLAYER_RADIUS, "living")).toBe(false);
+    expect(circleBlocked(front.icon.x, 5.13, PLAYER_RADIUS, "living")).toBe(false);
     // where the door stood before the room grew is plain floor now, outside the zone
     expect(inDoorZone(-0.89, 3.95, "living")).toBe(false);
     expect(circleBlocked(-0.89, 4.38, PLAYER_RADIUS, "living")).toBe(false);
