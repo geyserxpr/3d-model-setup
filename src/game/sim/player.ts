@@ -23,6 +23,35 @@ export interface PlayerState {
   sprinting: boolean;
 }
 
+/** How close to a point counts as having reached it when she walks by herself. */
+export const ARRIVE_DISTANCE = 0.08;
+
+/**
+ * Walk her along a path by herself, at walking pace and around furniture like any other step.
+ * Points she has reached are dropped from the path. Returns true while she is still on her way.
+ */
+export function walkAlong(p: PlayerState, path: { x: number; z: number }[], dt: number): boolean {
+  while (path[0] && Math.hypot(path[0].x - p.x, path[0].z - p.z) <= ARRIVE_DISTANCE) path.shift();
+  const next = path[0];
+  if (!next) {
+    p.moving = false;
+    p.sprinting = false;
+    return false;
+  }
+  // stepPlayer walks away from the camera, so put the "camera" straight behind her way.
+  stepPlayer(p, { fwd: 1, strafe: 0, sprint: false }, Math.atan2(p.x - next.x, p.z - next.z), dt);
+  return true;
+}
+
+/** Stand still and turn to face a point, by the shortest way round. */
+export function turnToward(p: PlayerState, target: { x: number; z: number }, dt: number): void {
+  p.moving = false;
+  p.sprinting = false;
+  let diff = Math.atan2(target.x - p.x, target.z - p.z) - p.yaw;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  p.yaw += diff * (1 - Math.exp(-TURN_RATE * dt));
+}
+
 /** Merged input axes, each -1..1. fwd: W/S, strafe: D/A. sprint: Shift held. */
 export interface MoveInput {
   fwd: number;

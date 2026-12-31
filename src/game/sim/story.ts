@@ -53,6 +53,18 @@ export const MOM_LINES: DialogueLine[] = [
   { speaker: "Mom", text: "Oh, don't be like that darling. He's your little brother!" },
   { speaker: "Elise", text: "But- No way she hung up on me. Ugh." },
 ];
+/** What she says once her mom has hung up, as she walks off into the room; the doorbell cuts her short. */
+export const TIDY_LINES: DialogueLine[] = [{ speaker: "Elise", text: "Ugh, guess I should tidy up-" }];
+/** What she says once the doorbell has rung. */
+export const DOORBELL_LINES: DialogueLine[] = [{ speaker: "Elise", text: "Shit, he's already here." }];
+/** How long she walks before the doorbell rings, and how long it rings before she speaks. */
+export const TIDY_WALK_SECONDS = 2.6;
+export const DOORBELL_SECONDS = 1.4;
+/** Her way from the front door towards the other side of the living room: past the rug's corner, then along the gap between the TV and the coffee table. */
+export const TIDY_PATH = [
+  { x: -1.35, z: 3.3 },
+  { x: -1.35, z: 0.6 },
+];
 /** Lengths of her clips "Look at phone screen" and "Screen to ear". */
 export const PHONE_LOOK_SECONDS = 4;
 export const PHONE_RAISE_SECONDS = 2;
@@ -97,6 +109,11 @@ export interface Story {
    * while she says her two lines. raising: she lifts it to her ear. talking: the call. done: over.
    */
   phone: { phase: "before" | "looking" | "raising" | "talking" | "done"; t: number };
+  /**
+   * What follows the call. walking: she says she should tidy up and walks off into the room.
+   * bell: the doorbell rings and she stops. talking: her line about it. done: over.
+   */
+  tidy: { phase: "before" | "walking" | "bell" | "talking" | "done"; t: number };
 }
 
 /** Length of the opening: her clip "Sit on bed and stand". It ends once she is on her feet; the stretch that follows in the file is not shown. */
@@ -107,7 +124,7 @@ export const FRIDGE_FREEZE_SECONDS = 3.4;
 
 /** A new story. With `opening` it begins with her getting out of bed; without, at her first line. */
 export function createStory({ opening = false }: { opening?: boolean } = {}): Story {
-  return { script: INTRO_LINES, line: opening ? null : 0, opening: opening ? 0 : null, quests: [], fridgeScene: null, fridgeChecked: false, friendTalk: "before", phone: { phase: "before", t: 0 } };
+  return { script: INTRO_LINES, line: opening ? null : 0, opening: opening ? 0 : null, quests: [], fridgeScene: null, fridgeChecked: false, friendTalk: "before", phone: { phase: "before", t: 0 }, tidy: { phase: "before", t: 0 } };
 }
 
 /** Advance the opening. Returns true once, on the step it ends and she says her first line. */
@@ -159,7 +176,45 @@ export function advanceDialogue(s: Story): void {
     s.friendTalk = "done";
   } else if (s.script === MOM_LINES) {
     s.phone = { phase: "done", t: 0 };
+  } else if (s.script === DOORBELL_LINES) {
+    s.tidy = { phase: "done", t: 0 };
   }
+}
+
+/** True from the moment her mom hangs up until she has spoken about the doorbell: the player does not steer her. */
+export function tidyBusy(s: Story): boolean {
+  return s.tidy.phase === "walking" || s.tidy.phase === "bell" || s.tidy.phase === "talking";
+}
+
+/** Her mom has hung up: she says she should tidy up and sets off into the room, once. */
+export function startTidy(s: Story): boolean {
+  if (s.tidy.phase !== "before" || s.phone.phase !== "done" || s.line !== null) return false;
+  s.tidy = { phase: "walking", t: 0 };
+  s.script = TIDY_LINES;
+  s.line = 0;
+  return true;
+}
+
+/**
+ * Advance what follows the call. Returns "bell" once, on the step the doorbell rings: she stops
+ * and her unfinished line goes away. Returns "talk" once, on the step she speaks about it.
+ */
+export function stepTidy(s: Story, dt: number): "bell" | "talk" | null {
+  const tidy = s.tidy;
+  if (tidy.phase === "walking") {
+    tidy.t += dt;
+    if (tidy.t < TIDY_WALK_SECONDS) return null;
+    s.tidy = { phase: "bell", t: 0 };
+    s.line = null;
+    return "bell";
+  }
+  if (tidy.phase !== "bell") return null;
+  tidy.t += dt;
+  if (tidy.t < DOORBELL_SECONDS) return null;
+  s.tidy = { phase: "talking", t: 0 };
+  s.script = DOORBELL_LINES;
+  s.line = 0;
+  return "talk";
 }
 
 /** True from the moment she takes out her phone until the call is over: she stands still. */

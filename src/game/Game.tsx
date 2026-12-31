@@ -30,12 +30,14 @@ import {
   stepCloset,
 } from "./sim/closet";
 import { ROOM_SCALE, type RoomId } from "./sim/collision";
-import { DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
-import { SPAWN, createPlayer, stepPlayer, type PlayerState } from "./sim/player";
+import { DOORS, DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
+import { ringDoorbell } from "./doorbell";
+import { SPAWN, createPlayer, stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import {
   CASHIER,
   FRIDGE,
   RAMEN,
+  TIDY_PATH,
   type DialogueLine,
   advanceDialogue,
   arriveIn,
@@ -57,10 +59,13 @@ import {
   skipFridgeScene,
   skipOpening,
   startPhoneCall,
+  startTidy,
   stepFridgeScene,
   stepOpening,
   stepPhoneCall,
+  stepTidy,
   talkFromWrongSide,
+  tidyBusy,
   type Story,
 } from "./sim/story";
 
@@ -115,6 +120,9 @@ const ROOM_MODELS: Record<RoomId, string> = {
 // How far below 0 a room is drawn, so that its floor sits at y = 0.
 const ROOM_DROP: Record<RoomId, number> = { bedroom: 0, living: 0, washroom: 0, store: 0.103 };
 // The camera stays inside the walls and under the ceiling.
+/** The living room's front door, where the doorbell makes her look. */
+const FRONT_DOOR = DOORS.living[1]!.icon;
+
 const CAM_BOUNDS: Record<RoomId, { minX: number; maxX: number; minZ: number; maxZ: number; minY: number; maxY: number }> = {
   bedroom: {
     minX: -2.1 * ROOM_SCALE,
@@ -360,6 +368,7 @@ function Stepper({
   onClosetFade,
   onCutscene,
   onTalk,
+  onBell,
   onFriendExit,
   onQuality,
 }: {
@@ -381,10 +390,13 @@ function Stepper({
   onCutscene: (playing: boolean) => void;
   /** A talk the story starts by itself has begun: the opening is over, Aly has walked over, or the phone rings. */
   onTalk: () => void;
+  /** The doorbell rings: her unfinished line goes away. */
+  onBell: () => void;
   /** Aly is at the front door, about to be gone. */
   onFriendExit: () => void;
 }) {
   const friendPhase = useRef(game.friend.phase);
+  const tidyPath = useRef<{ x: number; z: number }[]>([]);
   const skippable = useRef(false);
   const closetPhase = useRef(game.closet.phase);
   const inScene = useRef(false);
@@ -421,6 +433,15 @@ function Stepper({
     // Aly is gone: Elise's phone rings, and her mom speaks once it is at her ear.
     if (game.friend.phase === "gone" && startPhoneCall(game.story)) onTalk();
     if (stepPhoneCall(game.story, Math.min(rawDelta, 0.25))) onTalk();
+    // Her mom has hung up: she walks off into the room, the doorbell stops her, and she turns to the front door.
+    if (startTidy(game.story)) {
+      tidyPath.current = TIDY_PATH.map((point) => ({ ...point }));
+      onTalk();
+    }
+    const tidyEvent = stepTidy(game.story, Math.min(rawDelta, 0.25));
+    if (tidyEvent === "bell") onBell();
+    else if (tidyEvent === "talk") onTalk();
+    const tidy = game.story.tidy.phase;
     const friendScene = friendBusy(game.friend);
     const scene = openingScene || fridgeScene || closetScene || friendScene;
     const canSkip = openingScene || fridgeScene || closetClipPlaying(game.closet) || friendScene;
@@ -431,14 +452,16 @@ function Stepper({
     if (game.fridge) game.fridge.visible = !fridgeScene;
     if (game.wardrobe) game.wardrobe.visible = !closetScene;
     // She stands still while a door opens, while she is talking, during a cutscene and while Aly walks out.
-    const locked = game.travelling || game.story.line !== null || scene || friendLeaving(game.friend) || phoneBusy(game.story);
+    const locked = game.travelling || game.story.line !== null || scene || friendLeaving(game.friend) || phoneBusy(game.story) || tidyBusy(game.story);
     const input = locked ? { fwd: 0, strafe: 0, sprint: false } : {
       fwd: (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0),
       strafe:
         (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0),
       sprint: k.has("ShiftLeft") || k.has("ShiftRight"),
     };
-    stepPlayer(game.player, input, game.camYaw, dt);
+    if (tidy === "walking") walkAlong(game.player, tidyPath.current, dt);
+    else if (tidy === "bell" || tidy === "talking") turnToward(game.player, FRONT_DOOR, dt);
+    else stepPlayer(game.player, input, game.camYaw, dt);
 
     const p = game.player;
     const bounds = CAM_BOUNDS[p.room];
@@ -686,6 +709,7 @@ export function Game() {
   const [line, setLine] = useState(() => currentLine(game.story));
   const [quests, setQuests] = useState(() => game.story.quests.map((q) => ({ ...q })));
   // The line types itself out from left to right; `typed.n` letters of `typed.line` are showing.
+  const [bell, setBell] = useState(false);
   const [typed, setTyped] = useState<{ line: DialogueLine | null; n: number }>({ line: null, n: 0 });
   const typing = useRef<{ timer: ReturnType<typeof setInterval>; line: DialogueLine } | null>(null);
   const nextLine = () => {
@@ -892,7 +916,14 @@ export function Game() {
           onCutscene={setCutscene}
           onTalk={() => {
             game.keys.clear();
+            setBell(false);
             setLine(currentLine(game.story));
+          }}
+          onBell={() => {
+            game.keys.clear();
+            ringDoorbell();
+            setBell(true);
+            setLine(null);
           }}
           onFriendExit={friendExit}
           onQuality={setQuality}
@@ -997,6 +1028,15 @@ export function Game() {
         data-changing={changing ? "1" : "0"}
         className={`pointer-events-none absolute inset-0 z-20 transition-opacity ${changing ? "bg-black duration-300" : "bg-foreground duration-100"} ${travel || changing ? "opacity-100" : "opacity-0"}`}
       />
+      {ready && bell && (
+        <div
+          data-testid="doorbell"
+          role="status"
+          className="pointer-events-none absolute bottom-24 left-1/2 z-10 -translate-x-1/2 rounded-full border-[3px] border-dialogue-accent bg-dialogue px-6 py-2 font-soft text-lg font-bold text-dialogue-accent italic shadow-xl"
+        >
+          ♪ Ding-dong
+        </div>
+      )}
       {ready && line && (
         <button
           type="button"

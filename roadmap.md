@@ -23,3 +23,5 @@
 - [x] New pajamas model, bouncing on its own breast bones like the casual one
 - [x] The game opens with Elise getting out of bed (the given cutscene); the playable Elise then stands where she ended
 - [x] The opening ends when she has stood up, without the stretch
+- [x] After mom hangs up: "Ugh, guess I should tidy up-" while Elise walks into the room, the doorbell rings, "Shit, he's already here."
+- [ ] Then cut_03.glb plays: her little brother runs up to her (waiting for the file; bro.glb and cut_02.glb arrived)
